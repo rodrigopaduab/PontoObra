@@ -2,27 +2,38 @@
 
 Controle de ponto para obra a partir do **AFD** do relógio (Portaria 671/2021 e 1510/2009).
 
-- Lê o arquivo AFD e organiza as batidas (entrada, almoço, saída) com regras de jornada por função ou por funcionário.
+- Lê o AFD e organiza as batidas (entrada, almoço, saída) com regras de jornada por função ou por funcionário.
 - Calcula horas trabalhadas, extras 50% e 100%, débito, faltas e diárias, com a tolerância do art. 58 §1º da CLT.
 - Separa pendências (batida faltando, batida fora das regras) para conferência.
 - Exporta a folha de ponto em **PDF** (duas vias para assinatura) e a planilha **Excel** com fórmulas.
 - Tema escuro, calendário do mês, cadastro de funcionários, funções e feriados.
 
-## Rodar
+## Instalar
 
-Windows: clique duas vezes em `1 - Abrir o programa.bat` (instala o Python e as dependências na primeira vez).
+Baixe o `PontoObra-Setup-X.Y.Z.exe` em **rodrigopaduab/PontoObra-releases** e execute.
+Não precisa de Python nem de permissão de administrador. Depois disso o programa se atualiza sozinho.
 
-Manual: `python -m venv .venv`, `pip install -r requirements.txt`, `python app.py`.
+Os dados ficam em `%LOCALAPPDATA%\PontoObra\ponto.db` (fora da pasta do programa, não vão para o GitHub
+e não são apagados na desinstalação). Cópia de segurança: **Configurações → Dados**.
 
-## Dados
+## Publicar uma versão nova
 
-Tudo fica em `ponto.db` (SQLite), na pasta do programa. Esse arquivo **não** vai para o repositório.
+1. Altere `VERSAO` em `versao.py` (ex.: `1.1.0`) e faça o commit.
+2. Crie uma tag anotada com o texto do que mudou e envie:
+   ```
+   git tag -a v1.1.0 -m "O que mudou nesta versão"
+   git push origin main v1.1.0
+   ```
+3. O GitHub Actions gera o executável, roda o autoteste, monta o instalador (Inno Setup)
+   e publica em `PontoObra-releases`. O texto da tag aparece no aviso de atualização.
 
-## Publicar uma versão
+Precisa do segredo **RELEASES_TOKEN** neste repositório (token fine-grained com
+*Contents: Read and write* só no `PontoObra-releases`).
 
-1. Altere `VERSAO` em `versao.py` (ex.: `1.1.0`).
-2. `python ferramentas/gerar_pacote.py` gera `dist/PontoObra-v1.1.0.zip`.
-3. Crie uma Release com a tag `v1.1.0` e anexe o zip. O texto da Release aparece no aviso de atualização.
+## Rodar pelo código (desenvolvimento)
 
-O programa procura a última Release pela API do GitHub usando um token *fine-grained* somente leitura
-(Contents: Read-only, apenas este repositório), configurado em **Configurações → Atualizações**.
+```
+python -m venv .venv
+.venv\Scripts\pip install -r requirements.txt
+.venv\Scripts\python app.py
+```

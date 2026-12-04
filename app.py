@@ -42,6 +42,21 @@ def pasta_programa():
     return os.path.dirname(os.path.abspath(__file__))
 
 
+def pasta_dados():
+    """Onde fica o ponto.db. No programa instalado: %LOCALAPPDATA%\\PontoObra
+    (a pasta do programa é trocada a cada atualização). Rodando pelo código: a própria pasta."""
+    if getattr(sys, "frozen", False):
+        base = os.environ.get("LOCALAPPDATA") or os.path.expanduser("~")
+        p = os.path.join(base, "PontoObra")
+        os.makedirs(p, exist_ok=True)
+        return p
+    return pasta_programa()
+
+
+def caminho_db():
+    return os.path.join(pasta_dados(), "ponto.db")
+
+
 def dec(minutos: int, sinal=False) -> str:
     """Horas em número decimal: 50:30 -> 50,50."""
     v = minutos / 60
@@ -1179,42 +1194,44 @@ class ConfigPage(QWidget):
         self.abas.addTab(apar, "Aparência")
 
         upd = QWidget(); ul = QVBoxLayout(upd); ul.setContentsMargins(0, 8, 0, 0); ul.setSpacing(10)
-        gu = QGroupBox("Atualizações pelo GitHub")
+        gu = QGroupBox("Atualizações")
         gul = QFormLayout(gu); gul.setVerticalSpacing(10); gul.setHorizontalSpacing(14)
-        lb_v = QLabel(f"<b>{VERSAO}</b>")
-        gul.addRow("Versão instalada:", lb_v)
-        linha_t = QHBoxLayout()
-        self.e_token = QLineEdit(); self.e_token.setEchoMode(QLineEdit.Password)
-        self.e_token.setPlaceholderText("cole aqui o token do GitHub (github_pat_...)")
-        self.e_token.setMinimumWidth(360)
-        b_ver = QPushButton("Mostrar"); b_ver.setCheckable(True)
-        b_ver.toggled.connect(lambda on: self.e_token.setEchoMode(QLineEdit.Normal if on else QLineEdit.Password))
-        linha_t.addWidget(self.e_token, 1); linha_t.addWidget(b_ver)
-        gul.addRow("Token de acesso:", linha_t)
+        gul.addRow("Versão instalada:", QLabel(f"<b>{VERSAO}</b>"))
         self.chk_auto = QCheckBox("Procurar atualizações sempre que o programa abrir")
+        self.chk_auto.toggled.connect(lambda on: self.win.banco.set_config("atualizar_auto", on))
         gul.addRow("", self.chk_auto)
-        linha_b = QHBoxLayout()
-        b_salvar_t = QPushButton("Salvar"); b_salvar_t.clicked.connect(self._salvar_atualizacao)
         b_procurar = QPushButton("Procurar atualização agora"); b_procurar.setObjectName("primario")
-        b_procurar.clicked.connect(lambda: (self._salvar_atualizacao(), win.procurar_atualizacao(False)))
-        linha_b.addWidget(b_salvar_t); linha_b.addWidget(b_procurar); linha_b.addStretch()
-        gul.addRow("", linha_b)
-        self.lb_upd = QLabel(); self.lb_upd.setObjectName("textoFraco"); self.lb_upd.setWordWrap(True)
-        gul.addRow("", self.lb_upd)
+        b_procurar.clicked.connect(lambda: win.procurar_atualizacao(False))
+        gul.addRow("", b_procurar)
         ul.addWidget(gu)
-        ajuda = QLabel(
-            "<b>Como gerar o token</b> (uma vez por computador):<br>"
-            "1. No GitHub, entre em <i>Settings → Developer settings → Personal access tokens → Fine-grained tokens</i> "
-            "e clique em <i>Generate new token</i>.<br>"
-            "2. Em <i>Repository access</i>, escolha <i>Only select repositories</i> e marque só o <b>PontoObra</b>.<br>"
-            "3. Em <i>Permissions → Repository permissions</i>, deixe <b>Contents: Read-only</b> (o resto fica sem acesso).<br>"
-            "4. Gere, copie e cole aqui. O token fica salvo só neste computador, no arquivo ponto.db.<br><br>"
-            "Ao atualizar, o programa troca os próprios arquivos e reinicia. Seus dados (ponto.db) não são tocados, "
-            "e a versão anterior fica guardada na pasta <i>_versao_anterior</i>.")
+        ajuda = QLabel("Quando houver versão nova, o programa mostra o que mudou e pergunta se quer atualizar. "
+                       "Ele baixa o instalador, fecha, atualiza e abre de novo sozinho. Seus dados não são tocados.")
         ajuda.setWordWrap(True); ajuda.setObjectName("textoFraco")
         ul.addWidget(ajuda)
         ul.addStretch()
         self.abas.addTab(upd, "Atualizações")
+
+        dad = QWidget(); dl = QVBoxLayout(dad); dl.setContentsMargins(0, 8, 0, 0); dl.setSpacing(10)
+        gd = QGroupBox("Dados do programa")
+        gdl = QFormLayout(gd); gdl.setVerticalSpacing(10); gdl.setHorizontalSpacing(14)
+        self.lb_pasta = QLabel(); self.lb_pasta.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        gdl.addRow("Arquivo de dados:", self.lb_pasta)
+        linha_d = QHBoxLayout()
+        b_abrir = QPushButton("Abrir a pasta"); b_abrir.clicked.connect(self._abrir_pasta_dados)
+        b_copia = QPushButton("Fazer cópia de segurança…"); b_copia.setObjectName("primario")
+        b_copia.clicked.connect(self._copia_seguranca)
+        b_imp = QPushButton("Trazer dados de outro ponto.db…"); b_imp.clicked.connect(self._importar_db)
+        linha_d.addWidget(b_abrir); linha_d.addWidget(b_copia); linha_d.addWidget(b_imp); linha_d.addStretch()
+        gdl.addRow("", linha_d)
+        dl.addWidget(gd)
+        nota_d = QLabel("Todos os cadastros, batidas importadas, ajustes e feriados ficam nesse único arquivo. "
+                        "Faça uma cópia de segurança de vez em quando (num pen drive ou no Drive). "
+                        "“Trazer dados de outro ponto.db” substitui os dados atuais pelos do arquivo escolhido — "
+                        "use para passar os dados da versão de teste ou de outro computador.")
+        nota_d.setWordWrap(True); nota_d.setObjectName("textoFraco")
+        dl.addWidget(nota_d)
+        dl.addStretch()
+        self.abas.addTab(dad, "Dados")
         self.carregar()
 
     def carregar(self):
@@ -1233,14 +1250,45 @@ class ConfigPage(QWidget):
         for r in (self.r_escuro, self.r_claro):
             r.blockSignals(False)
         self.feriados._carregar()
-        self.e_token.setText(b.get_config("github_token", ""))
+        self.chk_auto.blockSignals(True)
         self.chk_auto.setChecked(bool(b.get_config("atualizar_auto", True)))
+        self.chk_auto.blockSignals(False)
+        self.lb_pasta.setText(caminho_db())
 
-    def _salvar_atualizacao(self):
-        b = self.win.banco
-        b.set_config("github_token", self.e_token.text().strip())
-        b.set_config("atualizar_auto", self.chk_auto.isChecked())
-        self.lb_upd.setText("Configuração de atualização salva.")
+    def _abrir_pasta_dados(self):
+        from PySide6.QtGui import QDesktopServices
+        from PySide6.QtCore import QUrl
+        QDesktopServices.openUrl(QUrl.fromLocalFile(pasta_dados()))
+
+    def _copia_seguranca(self):
+        import shutil
+        nome = f"ponto - copia {dt.date.today():%Y-%m-%d}.db"
+        caminho = self.win._onde_salvar(nome, "Dados do PontoObra (*.db)")
+        if not caminho:
+            return
+        self.win.banco.con.commit()
+        try:
+            destino = __import__("sqlite3").connect(caminho)
+            self.win.banco.con.backup(destino)
+            destino.close()
+        except Exception as e:  # noqa: BLE001
+            QMessageBox.warning(self, "Cópia de segurança", f"Não foi possível salvar: {e}")
+            return
+        self.win.statusBar().showMessage(f"Cópia salva em {caminho}", 6000)
+
+    def _importar_db(self):
+        caminho, _ = QFileDialog.getOpenFileName(self, "Escolha o ponto.db com os dados", "",
+                                                 "Dados do PontoObra (*.db)")
+        if not caminho:
+            return
+        if os.path.abspath(caminho) == os.path.abspath(caminho_db()):
+            return
+        if QMessageBox.question(self, "Trazer dados",
+                                "Os dados atuais deste computador serão substituídos pelos do arquivo escolhido "
+                                "(uma cópia dos atuais fica salva como ponto-antes-da-importacao.db). Continuar?"
+                                ) != QMessageBox.Yes:
+            return
+        self.win.trocar_banco(caminho)
 
     def _salvar(self):
         b = self.win.banco
@@ -1490,7 +1538,7 @@ class Janela(QMainWindow):
 
     def __init__(self, caminho_db=None):
         super().__init__()
-        self.banco = Banco(caminho_db or os.path.join(pasta_programa(), "ponto.db"))
+        self.banco = Banco(caminho_db or globals()["caminho_db"]())
         self.mes_atual = None
         self._cache = {}
         self.setWindowTitle(f"{tema.NOME} {VERSAO} — Controle de Ponto")
@@ -1514,7 +1562,8 @@ class Janela(QMainWindow):
                                          ("Resumo do mês", "folha", 2), ("Observações", "folha", 3)]),
             "cadastros": ("Cadastros", [("Funcionários", "cadastros", 0), ("Funções", "cadastros", 1)]),
             "config": ("Configurações", [("Jornada e regras padrão", "config", 0), ("Feriados", "config", 1),
-                                         ("Aparência", "config", 2), ("Atualizações", "config", 3)]),
+                                         ("Aparência", "config", 2), ("Atualizações", "config", 3),
+                                         ("Dados e cópia de segurança", "config", 4)]),
         }
         from PySide6.QtWidgets import QToolButton, QMenu
         for chave, (rotulo, itens) in menus.items():
@@ -2083,13 +2132,7 @@ class Janela(QMainWindow):
 
     # ---------------- atualização ----------------
     def procurar_atualizacao(self, silencioso=True):
-        token = self.banco.get_config("github_token", "")
-        if not token:
-            if not silencioso:
-                QMessageBox.information(self, "Atualizações",
-                                        "Cole o token do GitHub em Configurações → Atualizações primeiro.")
-            return
-        self._t_busca = Tarefa(lambda: atualizador.ultima_versao(token))
+        self._t_busca = Tarefa(atualizador.ultima_versao)
         self._t_busca.pronto.connect(lambda info: self._resultado_busca(info, silencioso))
         self._t_busca.falhou.connect(lambda msg: (not silencioso) and QMessageBox.warning(self, "Atualizações", msg))
         self._t_busca.start()
@@ -2101,16 +2144,17 @@ class Janela(QMainWindow):
             if not silencioso:
                 QMessageBox.information(self, "Atualizações", f"Você já está na versão mais nova ({VERSAO}).")
             return
-        if getattr(sys, "frozen", False):
-            QMessageBox.information(self, "Atualização disponível",
-                                    f"A versão {info['versao']} está disponível no GitHub.")
-            return
         notas = info["notas"].strip() or "(sem descrição)"
         caixa = QMessageBox(self)
         caixa.setWindowTitle("Atualização disponível")
-        caixa.setText(f"<b>Versão {info['versao']} disponível</b> (você está na {VERSAO}).<br><br>"
-                      "O que mudou:")
+        caixa.setText(f"<b>Versão {info['versao']} disponível</b> (você está na {VERSAO}).<br><br>O que mudou:")
         caixa.setInformativeText(notas[:1500])
+        if not getattr(sys, "frozen", False):
+            caixa.addButton("OK", QMessageBox.AcceptRole)
+            caixa.setDetailedText("Você está rodando pelo código-fonte; a atualização automática "
+                                  "só funciona no programa instalado.")
+            caixa.exec()
+            return
         b_sim = caixa.addButton("Atualizar agora", QMessageBox.AcceptRole)
         caixa.addButton("Depois", QMessageBox.RejectRole)
         caixa.exec()
@@ -2119,8 +2163,7 @@ class Janela(QMainWindow):
 
     def _baixar_e_instalar(self, info):
         from PySide6.QtWidgets import QProgressDialog
-        token = self.banco.get_config("github_token", "")
-        destino = os.path.join(tempfile_dir(), info["arquivo"])
+        destino = os.path.join(atualizador.pasta_temporaria(), info["arquivo"])
         prog = QProgressDialog("Baixando a atualização…", None, 0, 100, self)
         prog.setWindowTitle("Atualizando o PontoObra")
         prog.setWindowModality(Qt.WindowModal)
@@ -2128,18 +2171,19 @@ class Janela(QMainWindow):
         prog.setValue(0)
 
         def tarefa(avisar):
-            atualizador.baixar(token, info["asset_id"], destino,
-                               lambda feito, total: avisar(int(feito * 100 / total) if total else 0))
-            return atualizador.instalar(destino, pasta_programa())
+            return atualizador.baixar(info["url"], destino,
+                                      lambda feito, total: avisar(int(feito * 100 / total) if total else 0))
         self._t_down = Tarefa(tarefa, com_progresso=True)
         self._t_down.progresso.connect(prog.setValue)
 
-        def ok(versao_nova):
+        def ok(caminho):
             prog.close()
-            QMessageBox.information(self, "Atualizado",
-                                    f"O PontoObra foi atualizado para a versão {versao_nova}.\n"
-                                    "Ele vai fechar e abrir de novo agora.")
-            reiniciar_programa()
+            try:
+                self.banco.con.commit()
+                atualizador.executar_instalador(caminho)
+            except atualizador.ErroAtualizacao as e:
+                QMessageBox.warning(self, "Atualização", str(e))
+                return
             QApplication.instance().quit()
 
         def erro(msg):
@@ -2148,6 +2192,26 @@ class Janela(QMainWindow):
         self._t_down.pronto.connect(ok)
         self._t_down.falhou.connect(erro)
         self._t_down.start()
+
+    def trocar_banco(self, novo):
+        """Substitui os dados atuais pelos de outro ponto.db (guardando uma cópia dos atuais)."""
+        import shutil
+        import sqlite3
+        atual = caminho_db()
+        self.banco.con.commit()
+        copia = os.path.join(pasta_dados(), "ponto-antes-da-importacao.db")
+        try:
+            dst = sqlite3.connect(copia); self.banco.con.backup(dst); dst.close()
+            self.banco.con.close()
+            shutil.copy2(novo, atual)
+        except Exception as e:  # noqa: BLE001
+            QMessageBox.warning(self, "Trazer dados", f"Não foi possível copiar o arquivo: {e}")
+        self.banco = Banco(atual)
+        self.pag_cfg.carregar()
+        self._cache.clear()
+        self.carregar_lista_cad()
+        self.carregar_meses()
+        self.statusBar().showMessage("Dados trazidos com sucesso.", 5000)
 
     # ---------------- exportação ----------------
     def _info_export(self):
@@ -2264,23 +2328,6 @@ class Tarefa(QThread):
             self.falhou.emit(f"Erro inesperado: {e}")
 
 
-def tempfile_dir():
-    import tempfile
-    return tempfile.gettempdir()
-
-
-def reiniciar_programa():
-    """Abre o programa de novo pelo .bat (que também instala dependências novas, se houver)."""
-    import subprocess
-    pasta = pasta_programa()
-    bat = os.path.join(pasta, "1 - Abrir o programa.bat")
-    if sys.platform == "win32" and os.path.exists(bat):
-        subprocess.Popen(["cmd", "/c", "start", "", "/min", bat], cwd=pasta,
-                         creationflags=0x00000008)  # DETACHED_PROCESS
-    else:
-        subprocess.Popen([sys.executable, os.path.join(pasta, "app.py")], cwd=pasta)
-
-
 def preparar_app(argv=None):
     if sys.platform == "win32":
         try:  # faz o Windows mostrar o ícone do programa na barra de tarefas
@@ -2298,12 +2345,21 @@ def preparar_app(argv=None):
 
 
 def main():
+    if "--autoteste" in sys.argv:
+        import autoteste
+        sys.exit(autoteste.rodar())
     app = preparar_app()
     w = Janela()
     tema.aplicar(app, w.banco.get_config("tema", "escuro"))
     w.aplicar_tema(w.banco.get_config("tema", "escuro"))
     w.showMaximized()
-    if w.banco.get_config("atualizar_auto", True) and w.banco.get_config("github_token", ""):
+    if getattr(sys, "frozen", False) and not w.banco.funcionarios() and not w.banco.get_config("perguntou_importar"):
+        w.banco.set_config("perguntou_importar", True)
+        if QMessageBox.question(w, "Bem-vindo ao PontoObra",
+                                "Você já usava a versão de teste do PontoObra?\n\nSe sim, posso trazer os dados de "
+                                "lá: escolha o arquivo ponto.db que fica na pasta antiga do programa.") == QMessageBox.Yes:
+            w.pag_cfg._importar_db()
+    if w.banco.get_config("atualizar_auto", True):
         from PySide6.QtCore import QTimer
         QTimer.singleShot(2500, lambda: w.procurar_atualizacao(silencioso=True))
     sys.exit(app.exec())

@@ -11,8 +11,6 @@ __pycache__/
 *.pyc
 build/
 dist/
-*.spec
-PontoObra.exe
 _versao_anterior/
 
 # exportações feitas no programa

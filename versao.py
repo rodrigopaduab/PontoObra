@@ -1,3 +1,4 @@
-"""Versão do PontoObra e repositório de onde vêm as atualizações."""
+"""Versão do PontoObra e de onde vêm as atualizações."""
 VERSAO = "1.0.0"
-REPO = "rodrigopaduab/PontoObra"
+REPO = "rodrigopaduab/PontoObra"                    # código (privado)
+REPO_RELEASES = "rodrigopaduab/PontoObra-releases"  # instaladores (público, sem token)
