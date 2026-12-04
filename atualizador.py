@@ -1,8 +1,8 @@
 """Procura e instala atualizações do PontoObra.
 
-As versões ficam publicadas como Release no repositório público de instaladores
-(REPO_RELEASES), que não tem código-fonte nem dados. Por ser público, não precisa
-de token. Cada Release traz o instalador PontoObra-Setup-X.Y.Z.exe.
+As versões ficam publicadas como Release no repositório público do programa
+(REPO_RELEASES). Por ser público, não precisa de token. Cada Release traz o
+instalador PontoObra-Setup-X.Y.Z.exe.
 
 A atualização baixa o instalador e o executa em modo silencioso; ele fecha o
 programa, troca os arquivos e abre a versão nova. Os dados ficam em outra pasta

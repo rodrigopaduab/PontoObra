@@ -10,7 +10,7 @@ Controle de ponto para obra a partir do **AFD** do relógio (Portaria 671/2021 e
 
 ## Instalar
 
-Baixe o `PontoObra-Setup-X.Y.Z.exe` em **rodrigopaduab/PontoObra-releases** e execute.
+Baixe o `PontoObra-Setup-X.Y.Z.exe` na página **Releases** deste repositório e execute.
 Não precisa de Python nem de permissão de administrador. Depois disso o programa se atualiza sozinho.
 
 Os dados ficam em `%LOCALAPPDATA%\PontoObra\ponto.db` (fora da pasta do programa, não vão para o GitHub
@@ -25,10 +25,7 @@ e não são apagados na desinstalação). Cópia de segurança: **Configuraçõe
    git push origin main v1.1.0
    ```
 3. O GitHub Actions gera o executável, roda o autoteste, monta o instalador (Inno Setup)
-   e publica em `PontoObra-releases`. O texto da tag aparece no aviso de atualização.
-
-Precisa do segredo **RELEASES_TOKEN** neste repositório (token fine-grained com
-*Contents: Read and write* só no `PontoObra-releases`).
+   e publica a Release aqui mesmo. O texto da tag aparece no aviso de atualização do programa.
 
 ## Rodar pelo código (desenvolvimento)
 

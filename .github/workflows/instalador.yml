@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write   # para publicar a Release neste mesmo repositório
 
 jobs:
   instalador:
@@ -59,14 +59,14 @@ jobs:
           name: PontoObra-Setup-${{ env.VERSAO }}
           path: dist/PontoObra-Setup-*.exe
 
-      - name: Publicar no repositório de versões
+      - name: Publicar a versão (Release)
         if: github.ref_type == 'tag'
         shell: pwsh
         env:
-          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           $notas = git tag -l --format='%(contents)' $env:GITHUB_REF_NAME
           if (-not $notas) { $notas = "PontoObra $env:VERSAO" }
           Set-Content -Path notas.md -Value $notas -Encoding utf8
           gh release create $env:GITHUB_REF_NAME "dist/PontoObra-Setup-$env:VERSAO.exe" `
-            --repo rodrigopaduab/PontoObra-releases --title "PontoObra $env:VERSAO" --notes-file notas.md
+            --repo $env:GITHUB_REPOSITORY --title "PontoObra $env:VERSAO" --notes-file notas.md
