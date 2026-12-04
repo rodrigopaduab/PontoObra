@@ -18,14 +18,14 @@ e não são apagados na desinstalação). Cópia de segurança: **Configuraçõe
 
 ## Publicar uma versão nova
 
-1. Altere `VERSAO` em `versao.py` (ex.: `1.1.0`) e faça o commit.
-2. Crie uma tag anotada com o texto do que mudou e envie:
-   ```
-   git tag -a v1.1.0 -m "O que mudou nesta versão"
-   git push origin main v1.1.0
-   ```
-3. O GitHub Actions gera o executável, roda o autoteste, monta o instalador (Inno Setup)
-   e publica a Release aqui mesmo. O texto da tag aparece no aviso de atualização do programa.
+1. Altere `VERSAO` em `versao.py` (ex.: `1.1.0`) e envie o commit.
+2. No GitHub: **Releases → Draft a new release**, crie a tag `v1.1.0` (igual à versão), escreva o que mudou
+   e clique em **Publish release**.
+3. O GitHub Actions gera o executável, roda o autoteste, monta o instalador (Inno Setup) e anexa
+   o `PontoObra-Setup-1.1.0.exe` na Release (uns 5 minutos). O texto da Release aparece no aviso
+   de atualização do programa.
+
+Para só testar a compilação sem publicar: **Actions → Gerar instalador → Run workflow**.
 
 ## Rodar pelo código (desenvolvimento)
 

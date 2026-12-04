@@ -1,9 +1,9 @@
 name: Gerar instalador
 
 on:
-  push:
-    tags: ["v*"]
-  workflow_dispatch:
+  release:
+    types: [published]   # ao publicar uma Release no site, o instalador é gerado e anexado nela
+  workflow_dispatch:     # "Run workflow" na aba Actions: só gera o instalador para teste (artefato)
 
 permissions:
   contents: write   # para publicar a Release neste mesmo repositório
@@ -24,8 +24,8 @@ jobs:
         shell: pwsh
         run: |
           $v = (Select-String -Path versao.py -Pattern 'VERSAO = "(.+)"').Matches[0].Groups[1].Value
-          if ($env:GITHUB_REF_TYPE -eq "tag" -and "v$v" -ne $env:GITHUB_REF_NAME) {
-            throw "A tag $env:GITHUB_REF_NAME não bate com a versão do versao.py ($v)"
+          if ($env:GITHUB_EVENT_NAME -eq "release" -and "v$v" -ne $env:GITHUB_REF_NAME) {
+            throw "A versão da Release ($env:GITHUB_REF_NAME) não bate com a do versao.py (v$v). Corrija um dos dois."
           }
           "VERSAO=$v" >> $env:GITHUB_ENV
 
@@ -59,14 +59,10 @@ jobs:
           name: PontoObra-Setup-${{ env.VERSAO }}
           path: dist/PontoObra-Setup-*.exe
 
-      - name: Publicar a versão (Release)
-        if: github.ref_type == 'tag'
+      - name: Anexar o instalador na Release
+        if: github.event_name == 'release'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $notas = git tag -l --format='%(contents)' $env:GITHUB_REF_NAME
-          if (-not $notas) { $notas = "PontoObra $env:VERSAO" }
-          Set-Content -Path notas.md -Value $notas -Encoding utf8
-          gh release create $env:GITHUB_REF_NAME "dist/PontoObra-Setup-$env:VERSAO.exe" `
-            --repo $env:GITHUB_REPOSITORY --title "PontoObra $env:VERSAO" --notes-file notas.md
+          gh release upload $env:GITHUB_REF_NAME "dist/PontoObra-Setup-$env:VERSAO.exe" --clobber --repo $env:GITHUB_REPOSITORY
